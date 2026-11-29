@@ -1,15 +1,18 @@
 ﻿#if !NETSTANDARD
-using System.IO;
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.IO;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 
 using BitMiracle.LibTiff.Classic;
+
 using NUnit.Framework;
 
 namespace UnitTests
 {
     [TestFixture]
+    [SupportedOSPlatform("windows")]
     class EncodeBitmap
     {
         private static string[] CCITT_Files
@@ -89,7 +92,7 @@ namespace UnitTests
             string fullPath = Path.Combine(TestCase.Folder, file);
             string outputPath = Path.Combine(OutputFolder, file);
             string expectedPath = Path.Combine(ExpectedFolder, file);
-            
+
             string suffix = "_ccitt_scanlines.tif";
             string fullOutputPath = outputPath + suffix;
             string fullExpectedPath = expectedPath + suffix;
