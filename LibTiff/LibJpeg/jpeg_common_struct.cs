@@ -12,8 +12,8 @@ namespace BitMiracle.LibJpeg.Classic
     /// <summary>Base class for both JPEG compressor and decompresor.</summary>
     /// <remarks>
     /// Routines that are to be used by both halves of the library are declared
-    /// to receive an instance of this class. There are no actual instances of 
-    /// <see cref="jpeg_common_struct"/>, only of <see cref="jpeg_compress_struct"/> 
+    /// to receive an instance of this class. There are no actual instances of
+    /// <see cref="jpeg_common_struct"/>, only of <see cref="jpeg_compress_struct"/>
     /// and <see cref="jpeg_decompress_struct"/>
     /// </remarks>
 #if EXPOSE_LIBJPEG
@@ -43,10 +43,10 @@ namespace BitMiracle.LibJpeg.Classic
 
         // Error handler module
         internal jpeg_error_mgr m_err;
-        
+
         // Progress monitor, or null if none
         internal jpeg_progress_mgr m_progress;
-        
+
         internal JpegState m_global_state;     /* For checking call sequence validity */
 
         /// <summary>
@@ -128,12 +128,7 @@ namespace BitMiracle.LibJpeg.Classic
         {
             get
             {
-#if !NETSTANDARD
-                Assembly assembly = Assembly.GetExecutingAssembly();
-#else
                 Assembly assembly = typeof(jpeg_common_struct).GetTypeInfo().Assembly;
-#endif
-
                 AssemblyName assemblyName = new AssemblyName(assembly.FullName);
 
                 Version version = assemblyName.Version;
@@ -216,8 +211,8 @@ namespace BitMiracle.LibJpeg.Classic
         /// <summary>
         /// Abort processing of a JPEG compression or decompression operation,
         /// but don't destroy the object itself.
-        /// 
-        /// Closing a data source or destination, if necessary, is the 
+        ///
+        /// Closing a data source or destination, if necessary, is the
         /// application's responsibility.
         /// </summary>
         public void jpeg_abort()
@@ -241,9 +236,9 @@ namespace BitMiracle.LibJpeg.Classic
         }
 
         /// <summary>
-        /// Destruction of a JPEG object. 
-        /// 
-        /// Closing a data source or destination, if necessary, is the 
+        /// Destruction of a JPEG object.
+        ///
+        /// Closing a data source or destination, if necessary, is the
         /// application's responsibility.
         /// </summary>
         public void jpeg_destroy()

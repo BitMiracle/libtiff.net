@@ -8,9 +8,7 @@
 using System;
 using System.Globalization;
 
-#if NETSTANDARD
 using Console = System.Diagnostics.Debug;
-#endif
 
 namespace BitMiracle.LibJpeg.Classic
 {
@@ -24,7 +22,7 @@ namespace BitMiracle.LibJpeg.Classic
 #endif
     class jpeg_error_mgr
     {
-        // The message ID code and any parameters are saved in fields below. 
+        // The message ID code and any parameters are saved in fields below.
         internal int m_msg_code;
         internal object[] m_msg_parm;
 
@@ -58,9 +56,9 @@ namespace BitMiracle.LibJpeg.Classic
         /// Gets the number of corrupt-data warnings.
         /// </summary>
         /// <value>The num_warnings.</value>
-        /// <remarks>For recoverable corrupt-data errors, we emit a warning message, but keep going 
-        /// unless <see cref="jpeg_error_mgr.emit_message">emit_message</see> chooses to abort. 
-        /// <c>emit_message</c> should count warnings in <c>Num_warnings</c>. The surrounding application 
+        /// <remarks>For recoverable corrupt-data errors, we emit a warning message, but keep going
+        /// unless <see cref="jpeg_error_mgr.emit_message">emit_message</see> chooses to abort.
+        /// <c>emit_message</c> should count warnings in <c>Num_warnings</c>. The surrounding application
         /// can check for bad data by seeing if <c>Num_warnings</c> is nonzero at the end of processing.</remarks>
         public int Num_warnings
         {
@@ -70,7 +68,7 @@ namespace BitMiracle.LibJpeg.Classic
         /// <summary>
         /// Receives control for a fatal error.
         /// </summary>
-        /// <remarks>This method calls <see cref="jpeg_error_mgr.output_message">output_message</see> 
+        /// <remarks>This method calls <see cref="jpeg_error_mgr.output_message">output_message</see>
         /// and then throws an exception.</remarks>
         /// <seealso href="41dc1a3b-0dea-4594-87d2-c213ab1049e1.htm" target="_self">Error handling</seealso>
         public virtual void error_exit()
@@ -94,8 +92,8 @@ namespace BitMiracle.LibJpeg.Classic
         /// </param>
         /// <remarks>The main reason for overriding this method would be to abort on warnings.
         /// This method calls <see cref="jpeg_error_mgr.output_message">output_message</see> for message showing.<br/>
-        /// 
-        /// An application might override this method if it wanted to abort on 
+        ///
+        /// An application might override this method if it wanted to abort on
         /// warnings or change the policy about which messages to display.
         /// </remarks>
         /// <seealso href="41dc1a3b-0dea-4594-87d2-c213ab1049e1.htm" target="_self">Error handling</seealso>
@@ -124,7 +122,7 @@ namespace BitMiracle.LibJpeg.Classic
         /// <summary>
         /// Actual output of any JPEG message.
         /// </summary>
-        /// <remarks>Override this to send messages somewhere other than Console. 
+        /// <remarks>Override this to send messages somewhere other than Console.
         /// Note that this method does not know how to generate a message, only where to send it.
         /// For extending a generation of messages see <see cref="jpeg_error_mgr.format_message">format_message</see>.
         /// </remarks>
@@ -142,7 +140,7 @@ namespace BitMiracle.LibJpeg.Classic
         /// Constructs a readable error message string.
         /// </summary>
         /// <remarks>This method is called by <see cref="jpeg_error_mgr.output_message">output_message</see>.
-        /// Few applications should need to override this method. One possible reason for doing so is to 
+        /// Few applications should need to override this method. One possible reason for doing so is to
         /// implement dynamic switching of error message language.</remarks>
         /// <returns>The formatted message</returns>
         /// <seealso href="41dc1a3b-0dea-4594-87d2-c213ab1049e1.htm" target="_self">Error handling</seealso>
@@ -181,9 +179,9 @@ namespace BitMiracle.LibJpeg.Classic
         /// </summary>
         /// <param name="code">The message code. See <see cref="J_MESSAGE_CODE"/> for details.</param>
         /// <returns>The message text associated with <c>code</c>.</returns>
-        /// <remarks>It may be useful for an application to add its own message texts that are handled 
-        /// by the same mechanism. You can override <c>GetMessageText</c> for this purpose. If you number 
-        /// the addon messages beginning at 1000 or so, you won't have to worry about conflicts 
+        /// <remarks>It may be useful for an application to add its own message texts that are handled
+        /// by the same mechanism. You can override <c>GetMessageText</c> for this purpose. If you number
+        /// the addon messages beginning at 1000 or so, you won't have to worry about conflicts
         /// with the library's built-in messages.
         /// </remarks>
         /// <seealso cref="J_MESSAGE_CODE"/>
