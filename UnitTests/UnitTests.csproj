@@ -15,12 +15,12 @@
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
-    <DefineConstants Condition="'$(TargetFramework)'=='net7.0'">TRACE;DEBUG;NETSTANDARD</DefineConstants>
+    <DefineConstants Condition="'$(TargetFramework)'=='net7.0'">TRACE;DEBUG</DefineConstants>
     <RunCodeAnalysis>false</RunCodeAnalysis>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
-    <DefineConstants Condition="'$(TargetFramework)'=='net7.0'">TRACE;NETSTANDARD</DefineConstants>
+    <DefineConstants Condition="'$(TargetFramework)'=='net7.0'">TRACE</DefineConstants>
     <RunCodeAnalysis>false</RunCodeAnalysis>
   </PropertyGroup>
 

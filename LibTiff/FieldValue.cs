@@ -19,7 +19,7 @@ namespace BitMiracle.LibTiff.Classic
     struct FieldValue
     {
         private object m_value;
-        
+
         internal FieldValue(object o)
         {
             m_value = o;
@@ -70,23 +70,12 @@ namespace BitMiracle.LibTiff.Classic
         [SuppressMessage("Microsoft.Globalization", "CA1305:SpecifyIFormatProvider")]
         public short ToShort()
         {
-#if !NETSTANDARD
-            switch (Type.GetTypeCode(m_value.GetType()))
-            {
-                case TypeCode.UInt16:
-                    return (short)((ushort)m_value);
-
-                case TypeCode.Int16:
-                    return (short)m_value;
-            }
-#else
             Type valueType = m_value.GetType();
             if (valueType == typeof(ushort))
                 return (short)((ushort)m_value);
 
             if (valueType == typeof(short))
                 return (short)m_value;
-#endif
 
             return Convert.ToInt16(m_value);
         }
@@ -101,23 +90,12 @@ namespace BitMiracle.LibTiff.Classic
         [SuppressMessage("Microsoft.Globalization", "CA1305:SpecifyIFormatProvider")]
         public ushort ToUShort()
         {
-#if !NETSTANDARD
-            switch (Type.GetTypeCode(m_value.GetType()))
-            {
-                case TypeCode.UInt16:
-                    return (ushort)m_value;
-
-                case TypeCode.Int16:
-                    return (ushort)((short)m_value);
-            }
-#else
             Type valueType = m_value.GetType();
             if (valueType == typeof(ushort))
                 return (ushort)m_value;
 
             if (valueType == typeof(short))
                 return (ushort)((short)m_value);
-#endif
 
             return Convert.ToUInt16(m_value);
         }
@@ -129,23 +107,12 @@ namespace BitMiracle.LibTiff.Classic
         [SuppressMessage("Microsoft.Globalization", "CA1305:SpecifyIFormatProvider")]
         public int ToInt()
         {
-#if !NETSTANDARD
-            switch (Type.GetTypeCode(m_value.GetType()))
-            {
-                case TypeCode.UInt32:
-                    return (int)((uint)m_value);
-
-                case TypeCode.Int32:
-                    return (int)m_value;
-            }
-#else
             Type valueType = m_value.GetType();
             if (valueType == typeof(uint))
                 return (int)((uint)m_value);
 
             if (valueType == typeof(int))
                 return (int)m_value;
-#endif
 
             return Convert.ToInt32(m_value);
         }
@@ -160,23 +127,12 @@ namespace BitMiracle.LibTiff.Classic
         [SuppressMessage("Microsoft.Globalization", "CA1305:SpecifyIFormatProvider")]
         public uint ToUInt()
         {
-#if !NETSTANDARD
-            switch (Type.GetTypeCode(m_value.GetType()))
-            {
-                case TypeCode.UInt32:
-                    return (uint)m_value;
-
-                case TypeCode.Int32:
-                    return (uint)((int)m_value);
-            }
-#else
             Type valueType = m_value.GetType();
             if (valueType == typeof(uint))
                 return (uint)m_value;
 
             if (valueType == typeof(int))
                 return (uint)((int)m_value);
-#endif
 
             return Convert.ToUInt32(m_value);
         }
@@ -187,23 +143,12 @@ namespace BitMiracle.LibTiff.Classic
         [SuppressMessage("Microsoft.Globalization", "CA1305:SpecifyIFormatProvider")]
         public long ToLong()
         {
-#if !NETSTANDARD
-            switch (Type.GetTypeCode(m_value.GetType()))
-            {
-                case TypeCode.UInt64:
-                    return (long)((ulong)m_value);
-
-                case TypeCode.Int64:
-                    return (long)m_value;
-            }
-#else
             Type valueType = m_value.GetType();
             if (valueType == typeof(ulong))
                 return (long)((ulong)m_value);
 
             if (valueType == typeof(long))
                 return (long)m_value;
-#endif
 
             return Convert.ToInt64(m_value);
         }
@@ -232,7 +177,7 @@ namespace BitMiracle.LibTiff.Classic
         /// Retrieves value converted to string.
         /// </summary>
         /// <returns>
-        /// A <see cref="System.String"/> that represents this instance.        
+        /// A <see cref="System.String"/> that represents this instance.
         /// </returns>
         /// <remarks>If value is a byte array, then it gets converted to string using
         /// Latin1 encoding encoder.</remarks>
@@ -811,11 +756,11 @@ namespace BitMiracle.LibTiff.Classic
                     if (temp.Length % sizeof(float) != 0)
                         return null;
 
-                    int tempPos = 0; 
-                    
+                    int tempPos = 0;
+
                     int floatCount = temp.Length / sizeof(float);
                     float[] result = new float[floatCount];
-                    
+
                     for (int i = 0; i < floatCount; i++)
                     {
                         float f = BitConverter.ToSingle(temp, tempPos);

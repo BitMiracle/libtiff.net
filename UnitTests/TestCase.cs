@@ -11,11 +11,7 @@ namespace UnitTests
 
         static TestCase()
         {
-#if NETSTANDARD
             string currentDirectoryPath = Directory.GetCurrentDirectory();
-#else
-            string currentDirectoryPath = TestContext.CurrentContext.TestDirectory;
-#endif
             StringBuilder pathToTestcase = new StringBuilder("TestCase\\");
             var dir = new DirectoryInfo(currentDirectoryPath);
             while (dir.Parent != null)

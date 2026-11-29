@@ -1,20 +1,13 @@
 ﻿using System;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
-// General Information about an assembly is controlled through the following 
+// General Information about an assembly is controlled through the following
 // set of attributes. Change these attribute values to modify the information
 // associated with an assembly.
-#if NETSTANDARD
-[assembly: AssemblyTitle("BitMiracle.LibTiff.NetStandard")]
-[assembly: AssemblyDescription(".NET Standard version of LibTiff library made by Bit Miracle")]
-[assembly: AssemblyProduct("BitMiracle.LibTiff.NetStandard")]
-#else
 [assembly: AssemblyTitle("BitMiracle.LibTiff.NET")]
 [assembly: AssemblyDescription(".NET version of LibTiff library made by Bit Miracle")]
 [assembly: AssemblyProduct("BitMiracle.LibTiff.NET")]
-#endif
 
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("Bit Miracle")]
@@ -22,8 +15,8 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 
-// Setting ComVisible to false makes the types in this assembly not visible 
-// to COM components.  If you need to access a type in this assembly from 
+// Setting ComVisible to false makes the types in this assembly not visible
+// to COM components.  If you need to access a type in this assembly from
 // COM, set the ComVisible attribute to true on that type.
 [assembly: ComVisible(false)]
 
