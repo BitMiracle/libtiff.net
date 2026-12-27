@@ -199,7 +199,144 @@ namespace UnitTests
             }
         }
 
+        [TestCase(1)]
+        [TestCase(2)]
+        public void TestReadBigEndianBigTiff(int pages)
+        {
+            const int width = 4;
+            const int height = 5;
+            const int rowsPerStrip = 2;
+
+            string filename = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".tif");
+            try
+            {
+                File.WriteAllBytes(filename, CreateBigEndianBigTiff(pages, width, height, rowsPerStrip));
+
+                using (Tiff tiff = Tiff.Open(filename, "r"))
+                {
+                    Assert.That(tiff, Is.Not.Null);
+                    Assert.That(tiff.NumberOfDirectories(), Is.EqualTo(pages));
+
+                    for (int page = 0; page < pages; page++)
+                    {
+                        Assert.That(tiff.SetDirectory((short)page), Is.True);
+                        Assert.That(tiff.GetField(TiffTag.IMAGEWIDTH)[0].ToInt(), Is.EqualTo(width));
+                        Assert.That(tiff.GetField(TiffTag.IMAGELENGTH)[0].ToInt(), Is.EqualTo(height));
+
+                        FieldValue[] pageNumber = tiff.GetField(TiffTag.PAGENUMBER);
+                        Assert.That(pageNumber[0].ToInt(), Is.EqualTo(page + 3));
+                        Assert.That(pageNumber[1].ToInt(), Is.EqualTo(9));
+
+                        byte[] actual = new byte[width];
+                        for (int row = 0; row < height; row++)
+                        {
+                            Assert.That(tiff.ReadScanline(actual, row), Is.True);
+
+                            byte[] expected = new byte[width];
+                            for (int x = 0; x < width; x++)
+                                expected[x] = (byte)(page * 50 + row * width + x);
+
+                            Assert.That(actual, Is.EqualTo(expected));
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                if (File.Exists(filename))
+                    File.Delete(filename);
+            }
+        }
+
         // Helper methods
+
+        // Builds a big-endian BigTIFF file (byte order mark "MM", version 43) with 'pages'
+        // 8-bit grayscale images stored as uncompressed strips. The strip offsets are LONG8
+        // values stored after the directory. The strip byte counts are SHORT values that fit
+        // in the entry itself.
+        private static byte[] CreateBigEndianBigTiff(int pages, int width, int height, int rowsPerStrip)
+        {
+            const int entryCount = 10;
+            const int ifdSize = 8 + entryCount * 20 + 8;
+            const int headerSize = 16;
+            int stripCount = (height + rowsPerStrip - 1) / rowsPerStrip;
+            int offsetsSize = stripCount * 8;
+            int pageSize = ifdSize + offsetsSize + width * height;
+
+            using (MemoryStream file = new MemoryStream())
+            {
+                WriteBigEndian(file, 0x4D4D, 2);
+                WriteBigEndian(file, 43, 2);
+                WriteBigEndian(file, 8, 2);
+                WriteBigEndian(file, 0, 2);
+                WriteBigEndian(file, headerSize, 8);
+
+                for (int page = 0; page < pages; page++)
+                {
+                    int ifdOffset = headerSize + page * pageSize;
+                    Assert.That(file.Position, Is.EqualTo(ifdOffset));
+
+                    int[] stripByteCounts = new int[stripCount];
+                    for (int strip = 0; strip < stripCount; strip++)
+                        stripByteCounts[strip] = Math.Min(rowsPerStrip, height - strip * rowsPerStrip) * width;
+
+                    WriteBigEndian(file, entryCount, 8);
+                    WriteBigTiffEntry(file, (int)TiffTag.IMAGEWIDTH, TiffType.LONG, width);
+                    WriteBigTiffEntry(file, (int)TiffTag.IMAGELENGTH, TiffType.LONG, height);
+                    WriteBigTiffEntry(file, (int)TiffTag.BITSPERSAMPLE, TiffType.SHORT, 8);
+                    WriteBigTiffEntry(file, (int)TiffTag.COMPRESSION, TiffType.SHORT, (int)Compression.NONE);
+                    WriteBigTiffEntry(file, (int)TiffTag.PHOTOMETRIC, TiffType.SHORT, (int)Photometric.MINISBLACK);
+
+                    // The offsets array follows the directory.
+                    WriteBigEndian(file, (int)TiffTag.STRIPOFFSETS, 2);
+                    WriteBigEndian(file, (int)TiffType.LONG8, 2);
+                    WriteBigEndian(file, stripCount, 8);
+                    WriteBigEndian(file, ifdOffset + ifdSize, 8);
+
+                    WriteBigTiffEntry(file, (int)TiffTag.SAMPLESPERPIXEL, TiffType.SHORT, 1);
+                    WriteBigTiffEntry(file, (int)TiffTag.ROWSPERSTRIP, TiffType.LONG, rowsPerStrip);
+                    WriteBigTiffEntry(file, (int)TiffTag.STRIPBYTECOUNTS, TiffType.SHORT, stripByteCounts);
+                    WriteBigTiffEntry(file, (int)TiffTag.PAGENUMBER, TiffType.SHORT, page + 3, 9);
+
+                    bool hasNextPage = page < pages - 1;
+                    WriteBigEndian(file, hasNextPage ? ifdOffset + pageSize : 0, 8);
+
+                    int stripOffset = ifdOffset + ifdSize + offsetsSize;
+                    foreach (int byteCount in stripByteCounts)
+                    {
+                        WriteBigEndian(file, stripOffset, 8);
+                        stripOffset += byteCount;
+                    }
+
+                    for (int i = 0; i < width * height; i++)
+                        file.WriteByte((byte)(page * 50 + i));
+                }
+
+                return file.ToArray();
+            }
+        }
+
+        private static void WriteBigTiffEntry(Stream stream, int tag, TiffType type, params int[] values)
+        {
+            WriteBigEndian(stream, tag, 2);
+            WriteBigEndian(stream, (int)type, 2);
+            WriteBigEndian(stream, values.Length, 8);
+
+            // The values are stored left-justified in the 8-byte value field.
+            int valueSize = type == TiffType.SHORT ? 2 : 4;
+            foreach (int value in values)
+                WriteBigEndian(stream, value, valueSize);
+
+            for (int i = values.Length * valueSize; i < 8; i++)
+                stream.WriteByte(0);
+        }
+
+        private static void WriteBigEndian(Stream stream, long value, int size)
+        {
+            for (int i = size - 1; i >= 0; i--)
+                stream.WriteByte((byte)(value >> (8 * i)));
+        }
+
         private static void TagExtender(Tiff tif)
         {
             TiffFieldInfo[] tiffFieldInfo = new TiffFieldInfo[1];

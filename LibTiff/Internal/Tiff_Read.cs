@@ -162,12 +162,12 @@ namespace BitMiracle.LibTiff.Classic
             byte[] bytes = new byte[totalSize];
             bool res = readOK(bytes, totalSize);
             if (res)
-                readDirEntry(dir, dircount, bytes, 0, isBigTiff);
+                readDirEntry(dir, dircount, bytes, 0, isBigTiff, (m_flags & TiffFlags.SWAB) == TiffFlags.SWAB);
 
             return res;
         }
 
-        private static void readDirEntry(TiffDirEntry[] dir, ulong dircount, byte[] bytes, int offset, bool isBigTiff)
+        private static void readDirEntry(TiffDirEntry[] dir, ulong dircount, byte[] bytes, int offset, bool isBigTiff, bool swab)
         {
             int pos = offset;
             for (ulong i = 0; i < dircount; i++)
@@ -179,7 +179,11 @@ namespace BitMiracle.LibTiff.Classic
                 pos += sizeof(short);
                 if (isBigTiff)
                 {
-                    entry.tdir_count = (int)readULong(bytes, pos);
+                    // The count is an 8-byte value, but only its 32 least significant bits are kept.
+                    // In a big-endian file those are the last 4 of the 8 bytes. They are swapped together
+                    // with the other entry fields later, so take them here instead of the first 4 bytes.
+                    ulong count = readULong(bytes, pos);
+                    entry.tdir_count = swab ? (int)(count >> 32) : (int)count;
                     pos += sizeof(ulong);
                     entry.tdir_offset = readULong(bytes, pos);
                     pos += sizeof(ulong);
@@ -217,7 +221,14 @@ namespace BitMiracle.LibTiff.Classic
                 res = readShortOK(out header.tiff_version);
             if (res)
             {
-                if (header.tiff_version == TIFF_BIGTIFF_VERSION)
+                // The fields are read as little-endian values because the byte order
+                // of the file is not applied to the header yet. For a big-endian file
+                // the version therefore still has its bytes swapped here.
+                short version = header.tiff_version;
+                if (header.tiff_magic == TIFF_BIGENDIAN)
+                    SwabShort(ref version);
+
+                if (version == TIFF_BIGTIFF_VERSION)
                 {
                     res = readShortOK(out header.tiff_offsize);
                     if (res)

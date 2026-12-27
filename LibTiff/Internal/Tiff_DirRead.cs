@@ -18,7 +18,16 @@ namespace BitMiracle.LibTiff.Classic
         {
             int type = (int)dir.tdir_type;
             if (m_header.tiff_magic == TIFF_BIGENDIAN)
-                return (long)((dir.tdir_offset >> m_typeshift[type]) & m_typemask[type]);
+            {
+                int shift = m_typeshift[type];
+
+                // The value field of a BigTIFF entry is 8 bytes wide, so a value of up to
+                // 4 bytes is 32 bits further to the left than in a classic TIFF entry.
+                if (m_header.tiff_version == TIFF_BIGTIFF_VERSION && DataWidth(dir.tdir_type) <= sizeof(int))
+                    shift += 32;
+
+                return (long)((dir.tdir_offset >> shift) & m_typemask[type]);
+            }
 
             return (long)(dir.tdir_offset & m_typemask[type]);
         }
@@ -360,8 +369,8 @@ namespace BitMiracle.LibTiff.Classic
                     case TiffType.SLONG8:
                     case TiffType.IFD8:
                         long[] m = ByteArrayToLong8(buffer, 0, count);
-                        SwabArrayOfLong8(m, 2 * dir.tdir_count);
-                        Long8ToByteArray(m, 0, 2 * dir.tdir_count, buffer, 0);
+                        SwabArrayOfLong8(m, dir.tdir_count);
+                        Long8ToByteArray(m, 0, dir.tdir_count, buffer, 0);
                         break;
 
                     case TiffType.RATIONAL:
@@ -663,13 +672,13 @@ namespace BitMiracle.LibTiff.Classic
                         v[3] = (short)(dir.tdir_offset & 0xffff);
 
                     if (count >= 3)
-                        v[2] = (short)(dir.tdir_offset >> 48);
+                        v[2] = (short)(dir.tdir_offset >> 16);
 
                     if (count >= 2)
                         v[1] = (short)(dir.tdir_offset >> 32);
 
                     if (count >= 1)
-                        v[0] = (short)(dir.tdir_offset >> 16);
+                        v[0] = (short)(dir.tdir_offset >> 48);
                 }
                 else
                 {
