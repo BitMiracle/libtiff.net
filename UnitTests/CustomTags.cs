@@ -1,4 +1,6 @@
-﻿using BitMiracle.LibTiff.Classic;
+﻿using System.IO;
+
+using BitMiracle.LibTiff.Classic;
 using NUnit.Framework;
 
 namespace UnitTests
@@ -149,6 +151,90 @@ namespace UnitTests
             image.Dispose();
 
             Tiff.SetTagExtender(m_parentExtender);
+        }
+
+        [Test]
+        public void WriteOpiImageId()
+        {
+            MemoryStream stream = new MemoryStream();
+            using (Tiff image = Tiff.ClientOpen("memory", "w", stream, new TiffStream()))
+            {
+                Assert.IsFalse(image.SetField(TiffTag.OPIIMAGEID, 0));
+                Assert.IsNull(image.FindFieldInfo(TiffTag.OPIIMAGEID, TiffType.ANY));
+                Assert.IsTrue(image.SetField(TiffTag.OPIIMAGEID, "ID0"));
+                assertOpiImageId(image, "ID0");
+                Assert.IsTrue(image.SetField(TiffTag.OPIIMAGEID, "ID0\0"));
+                Assert.IsFalse(image.SetField(TiffTag.OPIIMAGEID, 0));
+                Assert.IsFalse(image.SetField(TiffTag.OPIIMAGEID, 2, 7));
+                writePixel(image);
+            }
+
+            using (Tiff image = Tiff.ClientOpen("memory", "r", new MemoryStream(stream.ToArray()), new TiffStream()))
+                assertOpiImageId(image, "ID0");
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void UpdateOpiImageId(bool existing)
+        {
+            MemoryStream stream = new MemoryStream();
+            using (Tiff image = Tiff.ClientOpen("memory", "w", stream, new TiffStream()))
+            {
+                if (existing)
+                {
+                    TiffFieldInfo field = new TiffFieldInfo(TiffTag.OPIIMAGEID, -1, -1, TiffType.ASCII,
+                        FieldBit.Custom, true, false, "ImageId");
+                    image.MergeFieldInfo(new TiffFieldInfo[] { field }, 1);
+                    Assert.AreSame(field, image.FindFieldInfo(TiffTag.OPIIMAGEID, TiffType.ANY));
+                    Assert.IsTrue(image.SetField(TiffTag.OPIIMAGEID, "ID0"));
+                    Assert.AreEqual(1, image.GetField(TiffTag.OPIIMAGEID).Length);
+                }
+                writePixel(image);
+            }
+
+            byte[] original = stream.ToArray();
+            stream = new MemoryStream();
+            stream.Write(original, 0, original.Length);
+            stream.Position = 0;
+            using (Tiff image = Tiff.ClientOpen("memory", "r+", stream, new TiffStream()))
+            {
+                if (existing)
+                {
+                    assertOpiImageId(image, "ID0");
+                    Assert.IsTrue(image.SetField(TiffTag.OPIIMAGEID, 4, "ID1\0"));
+                    assertOpiImageId(image, "ID1");
+                }
+                Assert.IsTrue(image.SetField(TiffTag.OPIIMAGEID, "Print-001"));
+                Assert.IsTrue(image.RewriteDirectory());
+            }
+
+            using (Tiff image = Tiff.ClientOpen("memory", "r", new MemoryStream(stream.ToArray()), new TiffStream()))
+            {
+                assertOpiImageId(image, "Print-001");
+                Assert.AreEqual("aux", image.GetField(TiffTag.DOCUMENTNAME)[0].ToString());
+                byte[] pixel = new byte[1];
+                Assert.IsTrue(image.ReadScanline(pixel, 0));
+                Assert.AreEqual(93, pixel[0]);
+            }
+        }
+
+        private static void writePixel(Tiff image)
+        {
+            image.SetField(TiffTag.IMAGEWIDTH, 1);
+            image.SetField(TiffTag.IMAGELENGTH, 1);
+            image.SetField(TiffTag.BITSPERSAMPLE, 8);
+            image.SetField(TiffTag.PHOTOMETRIC, Photometric.MINISBLACK);
+            image.SetField(TiffTag.DOCUMENTNAME, "aux");
+            Assert.IsTrue(image.WriteScanline(new byte[] { 93 }, 0));
+        }
+
+        private static void assertOpiImageId(Tiff image, string id)
+        {
+            FieldValue[] values = image.GetField(TiffTag.OPIIMAGEID);
+            Assert.IsNotNull(values);
+            Assert.AreEqual(2, values.Length);
+            Assert.AreEqual(id.Length + 1, values[0].Value);
+            Assert.AreEqual(System.Text.Encoding.ASCII.GetBytes(id + "\0"), values[1].Value);
         }
 
         [Test]

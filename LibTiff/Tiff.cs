@@ -521,6 +521,17 @@ namespace BitMiracle.LibTiff.Classic
                 return (int)m_dir.td_customValues[index].info.Tag;
         }
 
+        // Track the actual descriptor so application-defined tags keep their calling convention.
+        private static readonly TiffFieldInfo opiImageIdWriteField = createAnonFieldInfo(TiffTag.OPIIMAGEID, TiffType.ASCII);
+        private TiffFieldInfo m_anonOpiImageId;
+
+        private void registerAnonField(TiffFieldInfo field)
+        {
+            MergeFieldInfo(new TiffFieldInfo[] { field }, 1);
+            if (field.Tag == TiffTag.OPIIMAGEID && field.Type == TiffType.ASCII)
+                m_anonOpiImageId = field;
+        }
+
         /// <summary>
         /// Merges given field information to existing one.
         /// </summary>
@@ -531,7 +542,10 @@ namespace BitMiracle.LibTiff.Classic
             m_foundfield = null;
 
             if (m_nfields <= 0)
+            {
+                m_anonOpiImageId = null;
                 m_fieldinfo = new TiffFieldInfo[count];
+            }
 
             for (int i = 0; i < count; i++)
             {
@@ -1284,9 +1298,7 @@ namespace BitMiracle.LibTiff.Classic
                             "{0}: unknown field with tag {1} (0x{2:x}) encountered",
                             m_name, (ushort)dir[i].tdir_tag, (ushort)dir[i].tdir_tag);
 
-                        TiffFieldInfo[] arr = new TiffFieldInfo[1];
-                        arr[0] = createAnonFieldInfo(dir[i].tdir_tag, dir[i].tdir_type);
-                        MergeFieldInfo(arr, 1);
+                        registerAnonField(createAnonFieldInfo(dir[i].tdir_tag, dir[i].tdir_type));
 
                         fix = 0;
                         while (fix < m_nfields && m_fieldinfo[fix].Tag < dir[i].tdir_tag)
@@ -1767,9 +1779,7 @@ namespace BitMiracle.LibTiff.Classic
                         "{0}: unknown field with tag {1} (0x{2:x}) encountered",
                         m_name, (ushort)dir[i].tdir_tag, (ushort)dir[i].tdir_tag);
 
-                    TiffFieldInfo[] arr = new TiffFieldInfo[1];
-                    arr[0] = createAnonFieldInfo(dir[i].tdir_tag, dir[i].tdir_type);
-                    MergeFieldInfo(arr, 1);
+                    registerAnonField(createAnonFieldInfo(dir[i].tdir_tag, dir[i].tdir_type));
 
                     fix = 0;
                     while (fix < m_nfields && m_fieldinfo[fix].Tag < dir[i].tdir_tag)
@@ -2861,6 +2871,31 @@ namespace BitMiracle.LibTiff.Classic
             return true;
         }
 
+        private bool prepareOpiImageId(ref object[] value)
+        {
+            TiffFieldInfo field = FindFieldInfo(TiffTag.OPIIMAGEID, TiffType.ANY);
+            if (field != null && field != m_anonOpiImageId)
+                return true;
+
+            string id = value != null && value.Length == 1 ? value[0] as string : null;
+            if (id == null)
+            {
+                // Keep the old path for missing or read-discovered fields. After a string
+                // write, only the counted ASCII form should also reach the generic setter.
+                return field != opiImageIdWriteField || (value != null && value.Length == 2 &&
+                    value[0] is int && (value[1] is string || value[1] is byte[]));
+            }
+
+            if (field == null)
+                registerAnonField(opiImageIdWriteField);
+
+            // Anonymous ASCII fields include the terminator in their byte count.
+            if (!id.EndsWith("\0", StringComparison.Ordinal))
+                id += "\0";
+            value = new object[] { Latin1Encoding.GetByteCount(id), id };
+            return true;
+        }
+
         /// <summary>
         /// Sets the value(s) of a tag in a TIFF file/stream open for writing.
         /// </summary>
@@ -2887,6 +2922,9 @@ namespace BitMiracle.LibTiff.Classic
         /// </para></remarks>
         public bool SetField(TiffTag tag, params object[] value)
         {
+            if (tag == TiffTag.OPIIMAGEID && !prepareOpiImageId(ref value))
+                return false;
+
             if (okToChangeTag(tag))
                 return m_tagmethods.SetField(this, tag, FieldValue.FromParams(value));
 
